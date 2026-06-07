@@ -1,155 +1,75 @@
 import streamlit as st
-import pandas as pd
-import numpy as np
-import matplotlib.pyplot as plt
-import statsmodels.api as sm
-from sklearn.metrics import mean_squared_error, mean_absolute_error
 
-st.set_page_config(page_title="IMR Forecast Dashboard")
-
-st.title("Infant Mortality Rate Forecasting in India")
-st.write("ARIMA vs ARIMAX Comparison")
-
-# ---------------------
-# Load Dataset
-# ---------------------
-
-df = pd.read_csv(
-    "WPP2024_Demographic_Indicators_Medium.csv",
-    low_memory=False
+st.set_page_config(
+    page_title="IMR Forecast Dashboard",
+    page_icon="📊",
+    layout="wide"
 )
 
-# India + Medium Variant
+st.title("📊 Infant Mortality Rate Forecasting in India")
 
-india_df = df[
-    (df["Location"] == "India") &
-    (df["Variant"] == "Medium")
-]
 
-india_df = india_df[
-    ["Time", "IMR", "TFR", "LEx", "Births"]
-].dropna()
+st.markdown("---")
 
-india_df = india_df.sort_values("Time")
+st.markdown("""
+## Welcome
 
-# ---------------------
-# Dataset Preview
-# ---------------------
+This dashboard analyzes and forecasts **Infant Mortality Rate (IMR) in India**
+using:
 
-st.subheader("Dataset Preview")
-st.dataframe(india_df.head())
+- ARIMA Model
+- ARIMAX Model
 
-# ---------------------
-# Historical IMR Graph
-# ---------------------
+The project is based on the **United Nations World Population Prospects 2024 Dataset**.
 
-st.subheader("Historical IMR Trend")
+Use the sidebar to navigate through different sections of the project.
+""")
 
-st.line_chart(
-    india_df.set_index("Time")["IMR"]
+st.markdown("---")
+
+st.subheader("📌 Dashboard Sections")
+
+st.markdown("""
+### 🏠 Dashboard
+Project overview and model summary.
+
+### 📂 Dataset Analysis
+Explore dataset structure, statistics and missing values.
+
+### 📈 Historical Analysis
+Analyze IMR, TFR, Life Expectancy and Birth trends.
+
+### 🔥 Correlation Analysis
+Study relationships between variables.
+
+### ⚔️ Model Comparison
+Compare ARIMA and ARIMAX performance.
+
+### 🎯 Year Prediction
+Check actual vs predicted IMR values for selected years.
+
+### 🔮 Future Forecast
+View future IMR forecasts.
+
+### 📄 Final Report
+Project conclusions and recommendations.
+""")
+
+st.markdown("---")
+
+st.success(
+    """
+    Recommended Model: ARIMAX
+
+    Because it incorporates external demographic variables
+    such as Fertility Rate, Life Expectancy and Births,
+    resulting in better forecasting accuracy.
+    """
 )
 
-# ---------------------
-# Prepare Data
-# ---------------------
-
-y = india_df["IMR"]
-X = india_df[["TFR", "LEx", "Births"]]
-
-train_y = y.loc[india_df["Time"] <= 2013]
-test_y = y.loc[india_df["Time"] >= 2014]
-
-train_X = X.loc[india_df["Time"] <= 2013]
-test_X = X.loc[india_df["Time"] >= 2014]
-
-# ---------------------
-# Model Select
-# ---------------------
-
-model_name = st.selectbox(
-    "Select Model",
-    ["ARIMA", "ARIMAX"]
+st.info(
+    """
+    Developed using:
+    Python • Streamlit • Pandas • Statsmodels • Matplotlib
+    """
 )
-
-# ---------------------
-# Train Model
-# ---------------------
-
-if model_name == "ARIMA":
-
-    model = sm.tsa.ARIMA(
-        train_y,
-        order=(1,1,1)
-    ).fit()
-
-    pred = model.forecast(
-        steps=len(test_y)
-    )
-
-else:
-
-    model = sm.tsa.ARIMA(
-        train_y,
-        exog=train_X,
-        order=(1,1,1)
-    ).fit()
-
-    pred = model.forecast(
-        steps=len(test_y),
-        exog=test_X
-    )
-
-# ---------------------
-# Metrics
-# ---------------------
-
-rmse = np.sqrt(
-    mean_squared_error(test_y, pred)
-)
-
-mae = mean_absolute_error(
-    test_y,
-    pred
-)
-
-mape = np.mean(
-    np.abs((test_y - pred) / test_y)
-) * 100
-
-st.subheader("Model Performance")
-
-c1, c2, c3 = st.columns(3)
-
-c1.metric("RMSE", round(rmse, 2))
-c2.metric("MAE", round(mae, 2))
-c3.metric("MAPE", round(mape, 2))
-
-# ---------------------
-# Actual vs Predicted
-# ---------------------
-
-st.subheader("Actual vs Predicted")
-
-fig, ax = plt.subplots(figsize=(10,5))
-
-ax.plot(
-    test_y.index,
-    test_y.values,
-    label="Actual",
-    color="black"
-)
-
-ax.plot(
-    test_y.index,
-    pred,
-    label=model_name,
-    color="blue"
-)
-
-ax.set_xlabel("Year")
-ax.set_ylabel("IMR")
-
-ax.legend()
-ax.grid()
-
-st.pyplot(fig)
